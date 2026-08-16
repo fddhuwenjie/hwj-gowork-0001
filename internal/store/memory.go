@@ -97,6 +97,9 @@ func (s *MemoryStore) UpdateLoanReturned(loanID string, returnedAt time.Time) (m
 	if !ok {
 		return model.LoanRecord{}, ErrLoanNotFound
 	}
+	if record.Status != model.LoanStatusActive {
+		return model.LoanRecord{}, errors.New("借阅记录状态不正确，无法归还")
+	}
 	record.Status = model.LoanStatusReturned
 	record.ReturnedAt = &returnedAt
 	s.loans[loanID] = record
