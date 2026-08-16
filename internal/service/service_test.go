@@ -172,3 +172,40 @@ func TestListActiveLoansByBorrower(t *testing.T) {
 		t.Fatalf("期望 1 条未归还记录，实际 %d", len(records))
 	}
 }
+
+// TestReproduceDuplicateBorrow 复现同一档案被重复借出的异常行为：
+// 当档案已有未归还借阅时，再次借阅同一档案应被拒绝（返回 ErrArchiveAlreadyBorrowed），
+// 且查询未归还记录时该档案不应出现多条 active 记录。
+func TestReproduceDuplicateBorrow(t *testing.T) {
+	svc := setupService()
+
+	if _, err := svc.RegisterArchive("A001", "测试档案"); err != nil {
+		t.Fatalf("登记档案失败: %v", err)
+	}
+
+	// 首次借阅 A001
+	if _, err := svc.BorrowArchive("A001", "张三"); err != nil {
+		t.Fatalf("首次借阅失败: %v", err)
+	}
+
+	// A001 未归还，再次借阅同一档案应被拒绝 —— 异常行为复现点
+	_, err := svc.BorrowArchive("A001", "张三")
+	if !errors.Is(err, ErrArchiveAlreadyBorrowed) {
+		t.Fatalf("期望重复借阅返回 ErrArchiveAlreadyBorrowed，实际: %v（同一档案被重复借出）", err)
+	}
+
+	// 查询未归还记录：A001 只应有一条 active 记录，不应出现重复借出
+	records, err := svc.ListActiveLoansByBorrower("张三")
+	if err != nil {
+		t.Fatalf("查询未归还记录失败: %v", err)
+	}
+	activeForA001 := 0
+	for _, r := range records {
+		if r.ArchiveID == "A001" {
+			activeForA001++
+		}
+	}
+	if activeForA001 != 1 {
+		t.Fatalf("期望 A001 仅有 1 条未归还记录，实际 %d（存在重复借出）", activeForA001)
+	}
+}
