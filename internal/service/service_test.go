@@ -51,6 +51,15 @@ func TestBorrowArchive_DuplicateActiveLoan(t *testing.T) {
 	}
 }
 
+func TestBorrowArchive_ArchiveNotFound(t *testing.T) {
+	svc := setupService()
+
+	_, err := svc.BorrowArchive("A404", "张三")
+	if !errors.Is(err, ErrArchiveNotFound) {
+		t.Fatalf("期望错误 ErrArchiveNotFound，实际: %v", err)
+	}
+}
+
 func TestReturnLoan_ByLoanID(t *testing.T) {
 	svc := setupService()
 
