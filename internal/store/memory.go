@@ -9,8 +9,9 @@ import (
 )
 
 var (
-	ErrArchiveNotFound = errors.New("档案不存在")
-	ErrLoanNotFound    = errors.New("借阅记录不存在")
+	ErrArchiveNotFound     = errors.New("档案不存在")
+	ErrLoanNotFound        = errors.New("借阅记录不存在")
+	ErrLoanAlreadyReturned = errors.New("借阅记录已归还")
 )
 
 // Store 定义存储接口
@@ -96,6 +97,10 @@ func (s *MemoryStore) UpdateLoanReturned(loanID string, returnedAt time.Time) (m
 	record, ok := s.loans[loanID]
 	if !ok {
 		return model.LoanRecord{}, ErrLoanNotFound
+	}
+	// 校验归还状态：已归还的记录不允许重复归还
+	if record.Status == model.LoanStatusReturned {
+		return model.LoanRecord{}, ErrLoanAlreadyReturned
 	}
 	record.Status = model.LoanStatusReturned
 	record.ReturnedAt = &returnedAt

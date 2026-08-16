@@ -101,10 +101,14 @@ func (s *Service) ReturnLoan(loanID, archiveID string) (model.LoanRecord, error)
 	returnedAt := time.Now().UTC()
 	record, err := s.store.UpdateLoanReturned(targetLoanID, returnedAt)
 	if err != nil {
-		if errors.Is(err, store.ErrLoanNotFound) {
+		switch {
+		case errors.Is(err, store.ErrLoanNotFound):
 			return model.LoanRecord{}, ErrLoanNotFound
+		case errors.Is(err, store.ErrLoanAlreadyReturned):
+			return model.LoanRecord{}, ErrLoanAlreadyReturned
+		default:
+			return model.LoanRecord{}, err
 		}
-		return model.LoanRecord{}, ErrLoanAlreadyReturned
 	}
 	return record, nil
 }
