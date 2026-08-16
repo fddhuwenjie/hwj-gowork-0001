@@ -111,7 +111,7 @@ func (s *MemoryStore) ListActiveLoansByBorrower(borrower string) ([]model.LoanRe
 	defer s.mu.RUnlock()
 	var result []model.LoanRecord
 	for _, record := range s.loans {
-		if record.Borrower == borrower && record.Status == model.LoanStatusActive {
+		if record.Borrower == borrower {
 			result = append(result, record)
 		}
 	}
