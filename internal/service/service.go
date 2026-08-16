@@ -51,6 +51,13 @@ func (s *Service) BorrowArchive(archiveID, borrower string) (model.LoanRecord, e
 	if archiveID == "" || borrower == "" {
 		return model.LoanRecord{}, errors.New("archive_id 和 borrower 不能为空")
 	}
+	// 校验档案是否存在，避免为不存在的档案创建借阅记录
+	if _, err := s.store.GetArchive(archiveID); err != nil {
+		if errors.Is(err, store.ErrArchiveNotFound) {
+			return model.LoanRecord{}, ErrArchiveNotFound
+		}
+		return model.LoanRecord{}, err
+	}
 	// 检查该档案是否已有未归还借阅记录
 	if _, err := s.store.GetActiveLoanByArchiveID(archiveID); err == nil {
 		return model.LoanRecord{}, ErrArchiveAlreadyBorrowed
