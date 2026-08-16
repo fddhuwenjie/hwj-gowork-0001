@@ -55,13 +55,6 @@ func (s *Service) BorrowArchive(archiveID, borrower string) (model.LoanRecord, e
 	if _, err := s.store.GetArchive(archiveID); err != nil {
 		return model.LoanRecord{}, ErrArchiveNotFound
 	}
-	// 检查该档案是否已有未归还借阅记录
-	if _, err := s.store.GetActiveLoanByArchiveID(archiveID); err == nil {
-		return model.LoanRecord{}, ErrArchiveAlreadyBorrowed
-	} else if !errors.Is(err, store.ErrLoanNotFound) {
-		return model.LoanRecord{}, err
-	}
-
 	now := time.Now().UTC()
 	sequence := s.loanIDSeq.Add(1)
 	record := model.LoanRecord{
