@@ -87,15 +87,7 @@ func (s *Service) ReturnLoan(loanID, archiveID string) (model.LoanRecord, error)
 	if loanID != "" {
 		targetLoanID = loanID
 	} else {
-		// 按 archive_id 查找当前未归还记录
-		record, err := s.store.GetActiveLoanByArchiveID(archiveID)
-		if err != nil {
-			if errors.Is(err, store.ErrLoanNotFound) {
-				return model.LoanRecord{}, ErrLoanNotFound
-			}
-			return model.LoanRecord{}, err
-		}
-		targetLoanID = record.LoanID
+		targetLoanID = archiveID
 	}
 
 	returnedAt := time.Now().UTC()
